@@ -3,6 +3,7 @@ import mongoose, { Schema } from 'mongoose';
 import {
   DEFAULT_NECRO_CATEGORIES,
   necroDeathSchema,
+  necroIsClosed,
   necroKey,
   necroParticipantSchema,
   necroPicksSchema,
@@ -18,6 +19,9 @@ const necroSchema = new Schema(
     slug: { type: String, required: true, unique: true },
     name: { type: String, default: 'Necroprode Pobreza' },
     locked: { type: Boolean, default: false },
+    closesAt: { type: String, default: null },
+    seasonStart: { type: String, default: null },
+    seasonEnd: { type: String, default: null },
     categories: { type: Schema.Types.Mixed, default: [] },
     participants: { type: Schema.Types.Mixed, default: [] },
     picks: { type: Schema.Types.Mixed, default: {} },
@@ -68,6 +72,7 @@ function seedDoc() {
     slug: SLUG,
     name: 'Necroprode Pobreza',
     locked: false,
+    ...defaultSeason(),
     categories: DEFAULT_NECRO_CATEGORIES,
     participants,
     picks,
@@ -75,8 +80,19 @@ function seedDoc() {
   };
 }
 
+/** Temporada por defecto: el año que viene, con cierre de inscripciones el 31/12 a las 23:59 (Argentina). */
+function defaultSeason(now = new Date()) {
+  const y = now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0);
+  return { closesAt: `${y - 1}-12-31T23:59:00-03:00`, seasonStart: `${y}-01-01`, seasonEnd: `${y}-12-31` };
+}
+
 async function getGame() {
   const doc = await NecroDoc.findOneAndUpdate({ slug: SLUG }, { $setOnInsert: seedDoc() }, { upsert: true, new: true }).lean();
+  // Juegos creados antes de que existieran las fechas: se les pone la temporada por defecto una vez
+  if (doc && !('seasonStart' in doc)) {
+    await NecroDoc.updateOne({ slug: SLUG, seasonStart: { $exists: false } }, { $set: defaultSeason() });
+    return (await NecroDoc.findOne({ slug: SLUG }).lean())!;
+  }
   return doc!;
 }
 
@@ -85,6 +101,9 @@ function toGame(d: any): NecroGame {
   return {
     name: d.name,
     locked: !!d.locked,
+    closesAt: d.closesAt ?? null,
+    seasonStart: d.seasonStart ?? null,
+    seasonEnd: d.seasonEnd ?? null,
     categories: d.categories ?? [],
     participants: d.participants ?? [],
     picks: d.picks ?? {},
@@ -134,8 +153,8 @@ export function necroRouter(): Router {
           return;
         }
       } else {
-        if (game.locked && req.user!.role !== 'admin') {
-          res.status(400).json({ error: 'Las elecciones están cerradas: pedile al admin que te sume' });
+        if (necroIsClosed(game) && req.user!.role !== 'admin') {
+          res.status(400).json({ error: 'Las inscripciones están cerradas: pedile al admin que te sume' });
           return;
         }
         const key = slugify(req.user!.displayName, game.participants.map((p) => p.key));
@@ -166,8 +185,8 @@ export function necroRouter(): Router {
         res.status(403).json({ error: 'Solo podés editar tu ficha' });
         return;
       }
-      if (!isAdmin && game.locked) {
-        res.status(400).json({ error: 'Las elecciones ya están cerradas' });
+      if (!isAdmin && necroIsClosed(game)) {
+        res.status(400).json({ error: 'Las inscripciones ya cerraron: no se pueden cambiar las fichas' });
         return;
       }
       const raw = necroPicksSchema.parse(req.body);
@@ -216,7 +235,14 @@ export function necroRouter(): Router {
         res.status(400).json({ error: 'Hay dos categorías repetidas' });
         return;
       }
-      await NecroDoc.updateOne({ slug: SLUG }, { $set: { name: s.name, locked: s.locked, categories: s.categories } });
+      if (s.seasonStart && s.seasonEnd && s.seasonStart > s.seasonEnd) {
+        res.status(400).json({ error: 'La temporada termina antes de empezar' });
+        return;
+      }
+      await NecroDoc.updateOne(
+        { slug: SLUG },
+        { $set: { name: s.name, locked: s.locked, closesAt: s.closesAt, seasonStart: s.seasonStart, seasonEnd: s.seasonEnd, categories: s.categories } },
+      );
       return respond(req, res);
     }),
   );

@@ -41,6 +41,11 @@ export interface NecroGame {
   name: string;
   /** Con las elecciones cerradas, cada uno ya no puede cambiar las suyas (el admin sí) */
   locked: boolean;
+  /** Cierre de inscripciones y cambios (ISO con zona). Pasada esa hora, queda cerrado solo. */
+  closesAt: string | null;
+  /** Temporada: solo suman los fallecimientos entre estas fechas (YYYY-MM-DD, inclusive) */
+  seasonStart: string | null;
+  seasonEnd: string | null;
   categories: NecroCategory[];
   participants: NecroParticipant[];
   /** participantKey → categoryKey → elección */
@@ -49,9 +54,14 @@ export interface NecroGame {
   updatedAt: string | null;
 }
 
+const dateOrNull = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null);
+
 export const necroSettingsSchema = z.object({
   name: z.string().trim().min(1).max(60),
   locked: z.boolean(),
+  closesAt: z.string().datetime({ offset: true }).nullable().default(null),
+  seasonStart: dateOrNull,
+  seasonEnd: dateOrNull,
   categories: z.array(necroCategorySchema).min(1).max(30),
 });
 
@@ -73,6 +83,19 @@ export const necroKey = (name: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
+/** Cerrado a mano o porque ya pasó la hora de cierre. */
+export function necroIsClosed(game: Pick<NecroGame, 'locked' | 'closesAt'>, now = Date.now()): boolean {
+  return game.locked || (!!game.closesAt && now >= Date.parse(game.closesAt));
+}
+
+/** ¿El fallecimiento cae dentro de la temporada? (sin fecha o sin temporada definida, cuenta) */
+export function necroInSeason(game: Pick<NecroGame, 'seasonStart' | 'seasonEnd'>, date: string | null): boolean {
+  if (!date) return true;
+  if (game.seasonStart && date < game.seasonStart) return false;
+  if (game.seasonEnd && date > game.seasonEnd) return false;
+  return true;
+}
+
 /** Puntos de un fallecido: 100 − edad (nunca negativo). */
 export const necroPoints = (age: number) => Math.max(0, 100 - age);
 
@@ -86,7 +109,7 @@ export interface NecroRow {
 
 /** Tabla de posiciones (empates comparten puesto). */
 export function necroStandings(game: NecroGame): NecroRow[] {
-  const dead = new Map(game.deceased.map((d) => [d.key, d]));
+  const dead = new Map(game.deceased.filter((d) => necroInSeason(game, d.date)).map((d) => [d.key, d]));
   const rows = game.participants.map((participant) => {
     const hits: Record<string, number> = {};
     let points = 0;
