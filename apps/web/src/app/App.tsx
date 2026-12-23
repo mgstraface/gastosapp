@@ -10,6 +10,7 @@ import { AccountsScreen } from '../features/accounts/AccountsScreen';
 import { RecurringScreen } from '../features/recurring/RecurringScreen';
 import { SharedScreen } from '../features/shared/SharedScreen';
 import { TrucoScreen } from '../features/truco/TrucoScreen';
+import { NecroScreen } from '../features/necro/NecroScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { AdminScreen } from '../features/admin/AdminScreen';
 
@@ -18,6 +19,9 @@ export function App() {
   const bootError = useStore((s) => s.bootError);
   const boot = useStore((s) => s.boot);
   const isAdmin = useStore((s) => s.user?.role === 'admin');
+  const necroOnly = useStore((s) => !!s.user?.necroOnly);
+  // En el subdominio del necroprode (o con una cuenta de amigo) se ve solo el juego
+  const necroHost = location.hostname.startsWith('necroprode');
 
   useEffect(() => {
     void boot();
@@ -44,7 +48,18 @@ export function App() {
     );
   }
 
-  if (status === 'anon') return <LoginScreen />;
+  if (status === 'anon') return necroHost ? <LoginScreen title="Necroprode Pobreza" icon="💀" lead="Entrá con el usuario y la contraseña que te pasó el admin." /> : <LoginScreen />;
+
+  if (necroHost || necroOnly) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          {isAdmin && necroHost && <Route path="admin" element={<AdminScreen />} />}
+          <Route path="*" element={<NecroScreen standalone />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
 
   return (
     <BrowserRouter>
@@ -58,6 +73,7 @@ export function App() {
           <Route path="fijos" element={<RecurringScreen />} />
           <Route path="compartidos" element={<SharedScreen />} />
           <Route path="truco" element={<TrucoScreen />} />
+          <Route path="necroprode" element={<NecroScreen />} />
           <Route path="yo" element={<SettingsScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

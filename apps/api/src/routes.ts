@@ -27,6 +27,7 @@ import {
 } from './auth';
 import { AiError, dollarRates, parseText, parseTicket, type Usage } from './ai';
 import { dbReady } from './config/db';
+import { necroRouter } from './necro';
 import { env } from './config/env';
 import { AiUsage, MovementDoc, SettingsDoc, User, toMovement, toSessionUser } from './models';
 
@@ -196,6 +197,10 @@ export function apiRouter(): Router {
     }),
   );
 
+  /* ---------------- necroprode ---------------- */
+
+  r.use('/necro', necroRouter());
+
   /* ---------------- cotización del dólar ---------------- */
 
   r.get(
@@ -279,6 +284,7 @@ export function apiRouter(): Router {
           return {
             ...toSessionUser(u),
             active: u.active,
+            necroOnly: !!u.necroOnly,
             movementCount: s?.count ?? 0,
             lastMovementAt: s?.last ? new Date(s.last).toISOString() : null,
             createdAt: new Date(u.createdAt).toISOString(),
@@ -301,6 +307,7 @@ export function apiRouter(): Router {
         username: data.username,
         displayName: data.displayName,
         role: data.role,
+        necroOnly: data.necroOnly && data.role !== 'admin',
         passwordHash: await hashPassword(data.password),
       });
       res.status(201).json(toSessionUser(u));

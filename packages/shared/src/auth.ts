@@ -21,6 +21,8 @@ export const createUserSchema = z.object({
   displayName: z.string().trim().min(1).max(40),
   password: passwordSchema,
   role: roleSchema.default('user'),
+  /** Cuenta solo para jugar el Necroprode: no ve la app de gastos */
+  necroOnly: z.boolean().default(false),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
@@ -36,6 +38,7 @@ export interface SessionUser {
   username: string;
   displayName: string;
   role: Role;
+  necroOnly: boolean;
 }
 
 export interface AdminUserRow extends SessionUser {

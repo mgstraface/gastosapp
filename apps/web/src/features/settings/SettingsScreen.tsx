@@ -119,6 +119,9 @@ export function SettingsScreen() {
         <Link to="/categorias" className="btn-quiet as-btn">
           🏷️ Categorías y presupuestos
         </Link>
+        <Link to="/necroprode" className="btn-quiet as-btn">
+          💀 Necroprode Pobreza
+        </Link>
         <label className="toggle-row">
           <input type="checkbox" checked={settings.budgetAlerts} disabled={busy} onChange={(e) => void run(async () => saveSettings({ ...settings, budgetAlerts: e.target.checked }))} />
           <span>Avisarme cuando llego al 80 % del tope de una categoría</span>

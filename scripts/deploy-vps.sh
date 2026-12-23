@@ -149,6 +149,44 @@ EOF
       warn "Se reintenta solo en el próximo deploy. Detalle: /tmp/certbot-$STACK.log"
     fi
   fi
+  # Dominios extra que muestran la misma app (ej. necroprode.tudominio.com). Cada uno con su sitio y certificado.
+  for EXTRA in $(env_get EXTRA_DOMAINS | tr ',' ' '); do
+    ESITE="/etc/nginx/sites-available/$STACK-$EXTRA"
+    if [ ! -f "$ESITE" ]; then
+      say "Creando sitio de nginx para $EXTRA"
+      cat > "$ESITE" <<EOF
+server {
+    listen 80;
+    server_name $EXTRA;
+    client_max_body_size 6m;
+
+    location / {
+        proxy_pass http://127.0.0.1:$WEB_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+EOF
+      ln -sf "$ESITE" "/etc/nginx/sites-enabled/$STACK-$EXTRA"
+      if nginx -t 2>/dev/null; then
+        systemctl reload nginx
+      else
+        rm -f "/etc/nginx/sites-enabled/$STACK-$EXTRA"
+        warn "La config de nginx para $EXTRA falló; la desactivé. Revisá $ESITE"
+        continue
+      fi
+    fi
+    if [ ! -d "/etc/letsencrypt/live/$EXTRA" ] && command -v certbot >/dev/null; then
+      say "Pidiendo certificado HTTPS para $EXTRA"
+      if certbot --nginx -d "$EXTRA" --non-interactive --redirect --keep-until-expiring >/tmp/certbot-$STACK-$EXTRA.log 2>&1; then
+        echo "  HTTPS listo: https://$EXTRA"
+      else
+        warn "No se pudo emitir el certificado de $EXTRA (¿el DNS ya apunta a este VPS?). Se reintenta en el próximo deploy."
+      fi
+    fi
+  done
 else
   warn "No encontré nginx en el VPS: configurá el dominio para que apunte a 127.0.0.1:$WEB_PORT"
 fi

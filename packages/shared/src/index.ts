@@ -7,3 +7,4 @@ export * from './summary';
 export * from './accounts';
 export * from './rates';
 export * from './ai';
+export * from './necro';

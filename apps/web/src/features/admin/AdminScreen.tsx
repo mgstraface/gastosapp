@@ -39,7 +39,7 @@ export function AdminScreen() {
   return (
     <div className="page admin">
       <header className="page-head">
-        <Link to="/yo" className="link">
+        <Link to={location.hostname.startsWith('necroprode') ? '/' : '/yo'} className="link">
           ‹ Volver
         </Link>
         <h1>Usuarios</h1>
@@ -78,6 +78,7 @@ export function AdminScreen() {
                   <strong>
                     {u.displayName} {u.role === 'admin' && <span className="badge">admin</span>}
                     {!u.active && <span className="badge">inactiva</span>}
+                    {u.necroOnly && <span className="badge">💀 necroprode</span>}
                   </strong>
                   <small>
                     @{u.username} · {u.movementCount} movimientos · último {fmtDate(u.lastMovementAt)}
@@ -110,6 +111,7 @@ function UserSheet({ edit, isMe, onClose, onDone }: { edit: Edit | null; isMe: b
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<'user' | 'admin'>('user');
+  const [necroOnly, setNecroOnly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -123,6 +125,7 @@ function UserSheet({ edit, isMe, onClose, onDone }: { edit: Edit | null; isMe: b
     setUsername(edit?.mode === 'edit' ? edit.user.username : '');
     setDisplayName(edit?.mode === 'edit' ? edit.user.displayName : '');
     setRole('user');
+    setNecroOnly(false);
   }
 
   const act = async (fn: () => Promise<void>) => {
@@ -139,7 +142,7 @@ function UserSheet({ edit, isMe, onClose, onDone }: { edit: Edit | null; isMe: b
   const create = () =>
     act(async () => {
       const password = randomPassword();
-      await api('/admin/users', { method: 'POST', body: { username: username.trim().toLowerCase(), displayName: displayName.trim(), password, role } });
+      await api('/admin/users', { method: 'POST', body: { username: username.trim().toLowerCase(), displayName: displayName.trim(), password, role, necroOnly: role === 'user' && necroOnly } });
       onDone({ username: username.trim().toLowerCase(), password });
     });
 
@@ -165,6 +168,12 @@ function UserSheet({ edit, isMe, onClose, onDone }: { edit: Edit | null; isMe: b
               Admin
             </button>
           </div>
+          {role === 'user' && (
+            <label className="toggle-row">
+              <input type="checkbox" checked={necroOnly} onChange={(e) => setNecroOnly(e.target.checked)} />
+              <span>💀 Solo Necroprode (no ve la app de gastos)</span>
+            </label>
+          )}
           <p className="hint">La contraseña se genera sola y te la mostramos una vez para que se la pases.</p>
           <button type="button" className="btn-primary" disabled={busy || username.trim().length < 3 || !displayName.trim()} onClick={() => void create()}>
             Crear cuenta

@@ -1161,3 +1161,238 @@ input.truco-name:focus {
   justify-self: center;
   font-size: var(--step--1);
 }
+
+/* ---------- necroprode ---------- */
+.necro-standalone {
+  padding-bottom: calc(var(--safe-bottom) + 24px);
+  max-width: 560px;
+  margin: 0 auto;
+}
+.necro-hero {
+  background: linear-gradient(160deg, #1c1c22 0%, #2e2a36 100%);
+  color: #f3efe6;
+  border-radius: var(--radius-l);
+  padding: 18px 20px;
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  box-shadow: 0 10px 28px rgba(20, 16, 28, 0.3);
+}
+.necro-hero h1 {
+  font-size: var(--step-3);
+}
+.necro-skull {
+  margin: 0;
+  font-size: 2.4rem;
+  line-height: 1;
+}
+.necro-rule {
+  margin: 0;
+  font-size: var(--step--1);
+  opacity: 0.75;
+}
+.necro-tabs button {
+  font-size: var(--step--1);
+}
+.necro-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.necro-rank > li {
+  border-bottom: 1px solid var(--line);
+}
+.necro-rank > li:last-child {
+  border-bottom: 0;
+}
+.necro-rank > li.is-me .necro-name {
+  color: var(--deep-2);
+}
+.necro-rank-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  text-align: left;
+}
+.necro-pos {
+  font-weight: 800;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.necro-name {
+  font-weight: 700;
+}
+.necro-pts {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-1);
+  min-width: 44px;
+  text-align: center;
+  border-radius: 10px;
+  padding: 2px 8px;
+  background: var(--bg);
+  color: var(--ink-2);
+}
+.necro-pts.has {
+  background: #d9f0d3;
+  color: #2f6b23;
+}
+.necro-picks {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0 0 0 48px;
+  display: grid;
+  gap: 4px;
+}
+.necro-picks li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  font-size: var(--step--1);
+}
+.necro-picks li small {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: 0.6875rem;
+}
+.necro-picks li.is-dead span {
+  color: var(--over);
+  font-weight: 700;
+}
+.necro-picks li strong {
+  color: #2f6b23;
+}
+.necro-table-wrap {
+  overflow-x: auto;
+  padding: 0;
+}
+.necro-table {
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.necro-table th,
+.necro-table td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: center;
+}
+.necro-table thead th {
+  background: #f7e27a;
+  position: sticky;
+  top: 0;
+}
+.necro-table tbody th {
+  background: #f2a654;
+  text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.necro-table td.is-dead {
+  background: #e58a80;
+  font-weight: 700;
+}
+.necro-table td small {
+  color: var(--ink-2);
+}
+.necro-total td,
+.necro-total th {
+  font-weight: 800;
+  background: #e8ebe9 !important;
+}
+.necro-form {
+  display: grid;
+  gap: 12px;
+}
+.necro-field {
+  display: grid;
+  gap: 4px;
+}
+.necro-cat {
+  font-weight: 700;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+.necro-inputs {
+  display: grid;
+  grid-template-columns: 1fr 72px;
+  gap: 6px;
+}
+.necro-field.is-dead input {
+  border-color: var(--over);
+  background: #fbe9e5;
+}
+.necro-dead-note {
+  color: var(--over);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.necro-dead-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.plain-list li.necro-dead-row:last-child {
+  border-bottom: 0;
+}
+.necro-cats {
+  display: grid;
+  gap: 10px;
+}
+.necro-cat-edit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.necro-cat-edit input:nth-child(2) {
+  grid-column: 1;
+  font-size: 14px;
+}
+.necro-cat-edit .necro-cat-actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.necro-cat-actions {
+  display: flex;
+  gap: 4px;
+}
+.necro-cat-actions button {
+  min-width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  border-radius: 10px;
+  font-weight: 700;
+  padding: 0 8px;
+}
+.necro-cat-actions button:disabled {
+  opacity: 0.35;
+}
+.quick-row.two {
+  grid-template-columns: 1fr auto;
+}
+.necro-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  padding: 0 4px;
+}
+.onb-icon {
+  font-size: 88px;
+  line-height: 1;
+}

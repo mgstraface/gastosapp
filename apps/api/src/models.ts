@@ -8,6 +8,8 @@ const userSchema = new Schema(
     displayName: { type: String, required: true, trim: true },
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ['admin', 'user'], default: 'user' },
+    /** Cuenta solo para el Necroprode (amigos): no ve la app de gastos */
+    necroOnly: { type: Boolean, default: false },
     active: { type: Boolean, default: true },
   },
   { timestamps: true },
@@ -79,7 +81,7 @@ export const AiUsage = mongoose.model('AiUsage', aiUsageSchema);
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function toSessionUser(u: any) {
-  return { id: String(u._id), username: u.username, displayName: u.displayName, role: u.role };
+  return { id: String(u._id), username: u.username, displayName: u.displayName, role: u.role, necroOnly: !!u.necroOnly };
 }
 
 export function toMovement(m: any): Movement {
