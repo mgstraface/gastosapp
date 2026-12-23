@@ -79,11 +79,22 @@ export const loadUser: RequestHandler = async (req, _res, next) => {
   }
 };
 
+/** Con una contraseña temporal, lo único permitido es ver la sesión, cambiarla o salir. */
+const PASSWORD_CHANGE_ALLOWED = /\/auth\/(me|password|logout)$/;
+function mustChangeFirst(req: Request, res: Response): boolean {
+  if (req.user?.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.test(req.originalUrl.split('?')[0] ?? '')) {
+    res.status(403).json({ error: 'Primero elegí una contraseña nueva', code: 'must_change_password' });
+    return true;
+  }
+  return false;
+}
+
 export function requireUser(req: Request, res: Response, next: NextFunction) {
   if (!req.user) {
     res.status(401).json({ error: 'Necesitás iniciar sesión' });
     return;
   }
+  if (mustChangeFirst(req, res)) return;
   next();
 }
 
@@ -96,6 +107,7 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
     res.status(403).json({ error: 'Solo para el admin' });
     return;
   }
+  if (mustChangeFirst(req, res)) return;
   next();
 }
 

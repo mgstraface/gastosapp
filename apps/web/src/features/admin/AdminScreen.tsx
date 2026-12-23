@@ -48,7 +48,7 @@ export function AdminScreen() {
       {reveal && (
         <div className="notice">
           <p>
-            Pasale estos datos a <strong>{reveal.username}</strong> (no se vuelven a mostrar):
+            Pasale estos datos a <strong>{reveal.username}</strong> (no se vuelven a mostrar). Al entrar le va a pedir que elija una contraseña propia:
           </p>
           <p className="mono">
             Usuario: {reveal.username}

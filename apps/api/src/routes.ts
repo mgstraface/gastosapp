@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   changePasswordSchema,
   createUserSchema,
+  forcedPasswordSchema,
   defaultSettings,
   loginSchema,
   movementInputSchema,
@@ -127,13 +128,29 @@ export function apiRouter(): Router {
     '/auth/password',
     requireUser,
     h(async (req, res) => {
-      const data = changePasswordSchema.parse(req.body);
       const u = await User.findById(req.user!.id);
-      if (!u || !(await verifyPassword(data.current, u.passwordHash))) {
-        res.status(400).json({ error: 'La contraseña actual no es correcta' });
+      if (!u) {
+        res.status(401).json({ error: 'Necesitás iniciar sesión' });
         return;
       }
-      u.passwordHash = await hashPassword(data.next);
+      let next: string;
+      if (u.mustChangePassword) {
+        // Recién entró con la temporal: no se le pide de nuevo, pero tiene que ser distinta
+        next = forcedPasswordSchema.parse(req.body).next;
+        if (await verifyPassword(next, u.passwordHash)) {
+          res.status(400).json({ error: 'Elegí una distinta a la que te pasaron' });
+          return;
+        }
+      } else {
+        const data = changePasswordSchema.parse(req.body);
+        if (!(await verifyPassword(data.current, u.passwordHash))) {
+          res.status(400).json({ error: 'La contraseña actual no es correcta' });
+          return;
+        }
+        next = data.next;
+      }
+      u.passwordHash = await hashPassword(next);
+      u.mustChangePassword = false;
       await u.save();
       res.status(204).end();
     }),
@@ -308,6 +325,7 @@ export function apiRouter(): Router {
         displayName: data.displayName,
         role: data.role,
         necroOnly: data.necroOnly && data.role !== 'admin',
+        mustChangePassword: true,
         passwordHash: await hashPassword(data.password),
       });
       res.status(201).json(toSessionUser(u));
@@ -331,7 +349,11 @@ export function apiRouter(): Router {
       }
       if (data.displayName) u.displayName = data.displayName;
       if (typeof data.active === 'boolean') u.active = data.active;
-      if (data.password) u.passwordHash = await hashPassword(data.password);
+      if (data.password) {
+        u.passwordHash = await hashPassword(data.password);
+        // Contraseña puesta por el admin: la persona la cambia al entrar (salvo que sea la propia)
+        u.mustChangePassword = String(u._id) !== req.user!.id;
+      }
       await u.save();
       // Cambio de contraseña o desactivación: cierra las sesiones abiertas de esa cuenta (menos la propia).
       if ((data.password || data.active === false) && String(u._id) !== req.user!.id) await endAllSessions(String(u._id));

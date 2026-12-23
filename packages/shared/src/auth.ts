@@ -39,6 +39,8 @@ export interface SessionUser {
   displayName: string;
   role: Role;
   necroOnly: boolean;
+  /** Entró con una contraseña que le pasó el admin: tiene que elegir una propia antes de seguir */
+  mustChangePassword: boolean;
 }
 
 export interface AdminUserRow extends SessionUser {
@@ -47,6 +49,9 @@ export interface AdminUserRow extends SessionUser {
   lastMovementAt: string | null;
   createdAt: string;
 }
+
+/** Cambio obligatorio la primera vez: ya entró con la contraseña temporal, no se le vuelve a pedir */
+export const forcedPasswordSchema = z.object({ next: passwordSchema });
 
 export const changePasswordSchema = z.object({
   current: z.string().min(1).max(200),

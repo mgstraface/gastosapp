@@ -47,6 +47,11 @@ const sortMovements = (list: Movement[]) =>
 
 export const useStore = create<State>()((set, get) => {
   const enter = async (me: Me) => {
+    // Con contraseña temporal no se carga nada más: primero tiene que elegir una propia
+    if (me.user.mustChangePassword) {
+      set({ status: 'ready', bootError: null, user: me.user, settings: me.settings, movements: [], ai: { enabled: false, remaining: 0 } });
+      return;
+    }
     const movements = await api<Movement[]>('/movements');
     set({ status: 'ready', bootError: null, user: me.user, settings: me.settings, movements: sortMovements(movements), ai: me.ai ?? { enabled: false, remaining: 0 } });
     void get().loadRates();

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import { Layout } from './Layout';
 import { LoginScreen } from '../features/auth/LoginScreen';
+import { ForcePasswordScreen } from '../features/auth/ForcePasswordScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { MovementsScreen } from '../features/movements/MovementsScreen';
 import { CategoriesScreen } from '../features/categories/CategoriesScreen';
@@ -20,6 +21,7 @@ export function App() {
   const boot = useStore((s) => s.boot);
   const isAdmin = useStore((s) => s.user?.role === 'admin');
   const necroOnly = useStore((s) => !!s.user?.necroOnly);
+  const mustChange = useStore((s) => !!s.user?.mustChangePassword);
   // En el subdominio del necroprode (o con una cuenta de amigo) se ve solo el juego
   const necroHost = location.hostname.startsWith('necroprode');
 
@@ -49,6 +51,8 @@ export function App() {
   }
 
   if (status === 'anon') return necroHost ? <LoginScreen title="Necroprode Pobreza" icon="💀" lead="Entrá con el usuario y la contraseña que te pasó el admin." /> : <LoginScreen />;
+
+  if (mustChange) return necroHost || necroOnly ? <ForcePasswordScreen title="Necroprode Pobreza" icon="💀" /> : <ForcePasswordScreen />;
 
   if (necroHost || necroOnly) {
     return (
