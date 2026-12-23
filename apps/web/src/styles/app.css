@@ -1718,6 +1718,101 @@ input.truco-name:focus {
   letter-spacing: -0.03em;
 }
 
+/* planilla en la portada */
+.nx-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.nx-title-sm {
+  font-size: clamp(2rem, 5.5vw, 3.2rem);
+  margin-top: 12px;
+}
+.nx-sheet-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--nx-line);
+  border-radius: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+.nx-sheet {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 0.85rem;
+}
+.nx-sheet th,
+.nx-sheet td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--nx-line);
+  border-right: 1px solid var(--nx-line);
+  white-space: nowrap;
+  text-align: center;
+}
+.nx-sheet tr > :last-child {
+  border-right: 0;
+}
+.nx-sheet thead th {
+  background: var(--nx-lime);
+  color: #151812;
+  font-weight: 700;
+  border-color: #b9d955;
+}
+.nx-sheet thead th.is-me {
+  background: #eaff9a;
+}
+.nx-sheet-pos {
+  font-weight: 400;
+  opacity: 0.7;
+}
+.nx-sheet tbody th,
+.nx-sheet tfoot th,
+.nx-sheet .nx-sheet-corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  background: var(--nx-panel-2);
+  color: var(--nx-lime);
+  font-weight: 500;
+}
+.nx-sheet .nx-sheet-corner {
+  z-index: 2;
+  background: #c9e35f;
+  color: #151812;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.nx-sheet td small {
+  color: var(--nx-muted);
+}
+.nx-sheet td.is-dead {
+  background: rgba(255, 122, 102, 0.16);
+  color: var(--nx-red);
+  font-weight: 700;
+}
+.nx-sheet td.is-dead small {
+  color: var(--nx-red);
+}
+.nx-sheet td.is-empty {
+  color: #4a5046;
+}
+.nx-sheet tfoot th,
+.nx-sheet tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+  background: var(--nx-panel);
+}
+.nx-sheet tfoot td {
+  color: var(--nx-muted);
+  font-size: 1rem;
+}
+.nx-sheet tfoot td.has {
+  color: var(--nx-lime);
+}
+
 /* secciones */
 .nx-section {
   display: grid;
@@ -2079,4 +2174,22 @@ input.truco-name:focus {
 }
 .necro-host .splash {
   background: #101210;
+}
+@media (max-width: 560px) {
+  .nx-sheet {
+    font-size: 0.78rem;
+  }
+  .nx-sheet th,
+  .nx-sheet td {
+    padding: 9px 10px;
+  }
+  .nx-sheet tbody th,
+  .nx-sheet tfoot th,
+  .nx-sheet .nx-sheet-corner {
+    white-space: normal;
+    min-width: 96px;
+    max-width: 112px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
 }

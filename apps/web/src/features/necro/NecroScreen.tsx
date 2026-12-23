@@ -323,7 +323,77 @@ function Club({ game, me, closed, go }: { game: NecroGame; me: NecroResponse['me
           <strong className="nx-lime">{leader ? `${leader.participant.name} · ${leader.points}` : '—'}</strong>
         </div>
       </section>
+
+      <Sheet game={game} myKey={me.participantKey} go={go} />
     </>
+  );
+}
+
+/** La planilla completa: categorías en filas, participantes en columnas (ordenados por puntos). */
+function Sheet({ game, myKey, go }: { game: NecroGame; myKey: string | null; go: (t: Tab) => void }) {
+  const rows = useMemo(() => necroStandings(game), [game]);
+  const dead = useMemo(() => new Map(game.deceased.filter((d) => necroInSeason(game, d.date)).map((d) => [d.key, d])), [game]);
+  if (rows.length === 0) return null;
+  return (
+    <section className="nx-section">
+      <div className="nx-sheet-head">
+        <div>
+          <Eyebrow>La planilla</Eyebrow>
+          <h2 className="nx-title nx-title-sm">
+            Todos contra
+            <br />
+            <em>la parca.</em>
+          </h2>
+        </div>
+        <button type="button" className="nx-link" onClick={() => go('tabla')}>
+          Ver posiciones
+        </button>
+      </div>
+      <div className="nx-sheet-wrap">
+        <table className="nx-sheet">
+          <thead>
+            <tr>
+              <th className="nx-sheet-corner">Categoría</th>
+              {rows.map((r) => (
+                <th key={r.participant.key} className={r.participant.key === myKey ? 'is-me' : ''}>
+                  <span className="nx-sheet-pos">{r.position}°</span> {r.participant.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {game.categories.map((c) => (
+              <tr key={c.key}>
+                <th>
+                  <span aria-hidden="true">{catIcon(c)}</span> {c.name}
+                </th>
+                {rows.map((r) => {
+                  const pick = game.picks[r.participant.key]?.[c.key];
+                  const d = pick?.name ? dead.get(necroKey(pick.name)) : undefined;
+                  return (
+                    <td key={r.participant.key} className={d ? 'is-dead' : pick?.name ? '' : 'is-empty'}>
+                      {pick?.name || '—'}
+                      {pick?.name && (d ? <small> ✝{d.age} · +{necroPoints(d.age)}</small> : pick.age != null && <small> {pick.age}</small>)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th>Puntos</th>
+              {rows.map((r) => (
+                <td key={r.participant.key} className={r.points > 0 ? 'has' : ''}>
+                  {r.points}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p className="nx-fine">En rojo, los que ya se fueron (con la edad y los puntos). Deslizá de costado para ver a todos.</p>
+    </section>
   );
 }
 
