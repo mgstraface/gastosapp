@@ -37,6 +37,7 @@ export function NecroScreen({ standalone = false }: { standalone?: boolean }) {
   const [data, setData] = useState<NecroResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('club');
+  const [showPwd, setShowPwd] = useState(false);
   const user = useStore((s) => s.user);
   const logout = useStore((s) => s.logout);
 
@@ -145,8 +146,70 @@ export function NecroScreen({ standalone = false }: { standalone?: boolean }) {
         <span>
           <Skull /> {game.name} · {year}
         </span>
-        {standalone && <span>{user?.displayName}</span>}
+        {standalone && (
+          <span>
+            {user?.displayName} ·{' '}
+            <button type="button" className="nx-link small inline" onClick={() => setShowPwd((v) => !v)}>
+              Cambiar contraseña
+            </button>
+          </span>
+        )}
       </footer>
+      {standalone && showPwd && <PasswordPanel onDone={() => setShowPwd(false)} />}
+    </div>
+  );
+}
+
+/** Cambiar la contraseña desde el Necroprode (las cuentas de amigos no ven la app de gastos). */
+function PasswordPanel({ onDone }: { onDone: () => void }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const valid = !!current && next.length >= 6 && next === repeat;
+
+  const save = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api('/auth/password', { method: 'PUT', body: { current, next } });
+      setMsg({ ok: true, text: 'Listo, contraseña cambiada.' });
+      setCurrent('');
+      setNext('');
+      setRepeat('');
+      setTimeout(onDone, 1500);
+    } catch (err) {
+      setMsg({ ok: false, text: errorText(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="nx-wrap nx-pwd">
+      <div className="nx-panel">
+        <h2 className="nx-h2">Cambiar contraseña</h2>
+        <label className="nx-field">
+          <span>Contraseña actual</span>
+          <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </label>
+        <div className="nx-two">
+          <label className="nx-field">
+            <span>Nueva (mínimo 6)</span>
+            <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          </label>
+          <label className="nx-field">
+            <span>Repetila</span>
+            <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+          </label>
+        </div>
+        {repeat && next !== repeat && <p className="nx-error">No coinciden.</p>}
+        <button type="button" className="nx-btn" disabled={busy || !valid} onClick={() => void save()}>
+          {busy ? 'Guardando…' : 'Cambiar contraseña'}
+        </button>
+        {msg && <p className={msg.ok ? 'nx-ok' : 'nx-error'}>{msg.text}</p>}
+      </div>
     </div>
   );
 }

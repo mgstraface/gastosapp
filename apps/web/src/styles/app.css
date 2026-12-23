@@ -1359,6 +1359,14 @@ input.truco-name:focus {
   font-size: 0.95rem;
   justify-self: start;
 }
+.nx-link.small.inline {
+  display: inline;
+  margin: 0;
+}
+.nx-pwd {
+  padding-bottom: 32px;
+  max-width: 560px;
+}
 .nx-link.small {
   display: block;
   font-size: 0.8rem;
