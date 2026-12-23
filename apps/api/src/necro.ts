@@ -118,14 +118,31 @@ const h = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => 
 };
 const validKey = (k: string | undefined) => !!k && /^[a-z0-9-]{1,40}$/.test(k);
 
+/**
+ * Hasta el cierre, las fichas ajenas no salen del servidor: cada uno recibe solo la suya
+ * (el admin, además, las de los participantes sin cuenta, que carga él). De los demás
+ * va solo cuántas categorías completaron.
+ */
 async function respond(req: Request, res: Response) {
   const game = toGame(await getGame());
+  const isAdmin = req.user!.role === 'admin';
   const mine = game.participants.find((p) => p.userId === req.user!.id) ?? null;
+  const closed = necroIsClosed(game);
+  const progress: Record<string, number> = {};
+  for (const p of game.participants) {
+    progress[p.key] = game.categories.filter((c) => game.picks[p.key]?.[c.key]?.name?.trim()).length;
+  }
+  if (!closed) {
+    const visible = new Set(game.participants.filter((p) => p.key === mine?.key || (isAdmin && !p.userId)).map((p) => p.key));
+    game.picks = Object.fromEntries(Object.entries(game.picks).filter(([k]) => visible.has(k)));
+  }
   res.json({
     game,
+    hidden: !closed,
+    progress,
     me: {
       participantKey: mine?.key ?? null,
-      isAdmin: req.user!.role === 'admin',
+      isAdmin,
     },
   });
 }

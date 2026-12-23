@@ -1796,6 +1796,18 @@ input.truco-name:focus {
 .nx-sheet td.is-dead small {
   color: var(--nx-red);
 }
+.nx-sheet td.is-hidden {
+  color: #59614f;
+  background: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255, 255, 255, 0.02) 6px 12px);
+}
+.nx-sheet .nx-sheet-progress td {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.nx-locked {
+  border-top: 1px solid var(--nx-line);
+  background: var(--nx-panel);
+}
 .nx-sheet td.is-empty {
   color: #4a5046;
 }

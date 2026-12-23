@@ -17,6 +17,9 @@ import { useStore } from '../../lib/store';
 
 interface NecroResponse {
   game: NecroGame;
+  /** Antes del cierre, las fichas ajenas no vienen (solo cuántas categorías completó cada uno) */
+  hidden: boolean;
+  progress: Record<string, number>;
   me: { participantKey: string | null; isAdmin: boolean };
 }
 
@@ -134,9 +137,9 @@ export function NecroScreen({ standalone = false }: { standalone?: boolean }) {
       {error && <p className="nx-wrap nx-error">{error}</p>}
 
       <main className="nx-wrap nx-main">
-        {tab === 'club' && <Club game={game} me={me} closed={closed} go={setTab} />}
+        {tab === 'club' && <Club data={data} closed={closed} go={setTab} />}
         {tab === 'ficha' && <MyPicks data={data} onData={setData} closed={closed} />}
-        {tab === 'tabla' && <Standings game={game} myKey={me.participantKey} />}
+        {tab === 'tabla' && <Standings data={data} />}
         {tab === 'muertos' && <Deaths data={data} onData={setData} />}
         {tab === 'reglas' && <Rules game={game} />}
         {tab === 'ajustes' && me.isAdmin && <Admin game={game} onData={setData} />}
@@ -234,7 +237,8 @@ function Eyebrow({ children }: { children: ReactNode }) {
 
 /* ---------------- portada ---------------- */
 
-function Club({ game, me, closed, go }: { game: NecroGame; me: NecroResponse['me']; closed: boolean; go: (t: Tab) => void }) {
+function Club({ data, closed, go }: { data: NecroResponse; closed: boolean; go: (t: Tab) => void }) {
+  const { game, me } = data;
   const year = seasonYear(game);
   const rows = useMemo(() => necroStandings(game), [game]);
   const leader = rows[0] && rows[0].points > 0 ? rows[0] : null;
@@ -324,13 +328,15 @@ function Club({ game, me, closed, go }: { game: NecroGame; me: NecroResponse['me
         </div>
       </section>
 
-      <Sheet game={game} myKey={me.participantKey} go={go} />
+      <Sheet data={data} go={go} />
     </>
   );
 }
 
 /** La planilla completa: categorías en filas, participantes en columnas (ordenados por puntos). */
-function Sheet({ game, myKey, go }: { game: NecroGame; myKey: string | null; go: (t: Tab) => void }) {
+function Sheet({ data, go }: { data: NecroResponse; go: (t: Tab) => void }) {
+  const { game, hidden, progress } = data;
+  const myKey = data.me.participantKey;
   const rows = useMemo(() => necroStandings(game), [game]);
   const dead = useMemo(() => new Map(game.deceased.filter((d) => necroInSeason(game, d.date)).map((d) => [d.key, d])), [game]);
   if (rows.length === 0) return null;
@@ -368,6 +374,13 @@ function Sheet({ game, myKey, go }: { game: NecroGame; myKey: string | null; go:
                   <span aria-hidden="true">{catIcon(c)}</span> {c.name}
                 </th>
                 {rows.map((r) => {
+                  if (!(r.participant.key in game.picks) && hidden) {
+                    return (
+                      <td key={r.participant.key} className="is-hidden" title="Se ve después del cierre">
+                        🔒
+                      </td>
+                    );
+                  }
                   const pick = game.picks[r.participant.key]?.[c.key];
                   const d = pick?.name ? dead.get(necroKey(pick.name)) : undefined;
                   return (
@@ -381,6 +394,16 @@ function Sheet({ game, myKey, go }: { game: NecroGame; myKey: string | null; go:
             ))}
           </tbody>
           <tfoot>
+            {hidden && (
+              <tr className="nx-sheet-progress">
+                <th>Cargó</th>
+                {rows.map((r) => (
+                  <td key={r.participant.key}>
+                    {progress[r.participant.key] ?? 0} / {game.categories.length}
+                  </td>
+                ))}
+              </tr>
+            )}
             <tr>
               <th>Puntos</th>
               {rows.map((r) => (
@@ -392,14 +415,20 @@ function Sheet({ game, myKey, go }: { game: NecroGame; myKey: string | null; go:
           </tfoot>
         </table>
       </div>
-      <p className="nx-fine">En rojo, los que ya se fueron (con la edad y los puntos). Deslizá de costado para ver a todos.</p>
+      <p className="nx-fine">
+        {hidden
+          ? `🔒 Las fichas de los demás se destapan al cierre${game.closesAt ? `, el ${closeLabel(game.closesAt)}` : ''}. Hasta entonces solo se ve cuántas categorías cargó cada uno.`
+          : 'En rojo, los que ya se fueron (con la edad y los puntos). Deslizá de costado para ver a todos.'}
+      </p>
     </section>
   );
 }
 
 /* ---------------- posiciones ---------------- */
 
-function Standings({ game, myKey }: { game: NecroGame; myKey: string | null }) {
+function Standings({ data }: { data: NecroResponse }) {
+  const { game, hidden, progress } = data;
+  const myKey = data.me.participantKey;
   const rows = useMemo(() => necroStandings(game), [game]);
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -420,7 +449,11 @@ function Standings({ game, myKey }: { game: NecroGame; myKey: string | null }) {
         <span>100 − edad por acierto</span>
         {end && <span>Termina · {shortDate(end)}</span>}
       </p>
-      <p className="nx-muted">Tocá un participante para ver a quién eligió en cada categoría.</p>
+      <p className="nx-muted">
+        {hidden
+          ? '🔒 Hasta el cierre cada uno ve solo su ficha. Después se destapan todas.'
+          : 'Tocá un participante para ver a quién eligió en cada categoría.'}
+      </p>
 
       <label className="nx-field nx-search">
         <span>Buscar participante</span>
@@ -452,7 +485,13 @@ function Standings({ game, myKey }: { game: NecroGame; myKey: string | null }) {
                 </span>
                 <span className="nx-pts">{r.points}</span>
               </div>
-              {isOpen && (
+              {isOpen && hidden && !(r.participant.key in game.picks) && (
+                <p className="nx-muted nx-pad nx-locked">
+                  🔒 Su ficha se ve después del cierre{game.closesAt ? ` (${closeLabel(game.closesAt)})` : ''}. Por ahora cargó {progress[r.participant.key] ?? 0} de{' '}
+                  {game.categories.length} categorías.
+                </p>
+              )}
+              {isOpen && (!hidden || r.participant.key in game.picks) && (
                 <div className="nx-cards">
                   {game.categories.map((c) => {
                     const pick = game.picks[r.participant.key]?.[c.key];
@@ -849,7 +888,7 @@ function Deaths({ data, onData }: { data: NecroResponse; onData: (d: NecroRespon
         </div>
       </div>
 
-      {people.some((p) => !deadKeys.has(p.key) && p.count > 1) && (
+      {!data.hidden && people.some((p) => !deadKeys.has(p.key) && p.count > 1) && (
         <div className="nx-panel">
           <h2 className="nx-h2">Los más buscados</h2>
           <ul className="nx-list">
@@ -918,7 +957,10 @@ function Rules({ game }: { game: NecroGame }) {
         </article>
         <article>
           <h3>Las fichas</h3>
-          <p>Todos ven las fichas y la tabla de todos. Cada uno edita solo la suya, con su usuario y contraseña.</p>
+          <p>
+            Hasta el cierre, cada uno ve solo su ficha: nadie puede copiar a nadie. Al cerrar se destapan todas y desde ahí todos ven todo. Cada uno edita solo la
+            suya, con su usuario y contraseña.
+          </p>
         </article>
       </div>
     </section>
